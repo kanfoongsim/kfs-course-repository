@@ -403,7 +403,7 @@ textarea { resize: vertical; min-height: 5rem; }
    ========================================================================== */
 .toasts {
   position: fixed;
-  right: var(--sp-4);
+  right: 6rem; /* clear of the chatbot button */
   bottom: var(--sp-4);
   display: flex;
   flex-direction: column;
@@ -583,6 +583,45 @@ textarea { resize: vertical; min-height: 5rem; }
 .insights.intro .cbar { transform-origin: bottom center; animation: grow-y 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .insights.intro .seg-part { animation: grow-x 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: left center; }
 
+/* ==========================================================================
+   CHATBOT – cute helper, bottom right. Click it and it says hello (voice + speech bubble)
+   ========================================================================== */
+.chatbot { position: fixed; right: var(--sp-4); bottom: var(--sp-4); z-index: 90; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); }
+.chat-btn {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid var(--gold-300);
+  background: var(--lacquer-700);
+  box-shadow: 0 6px 18px rgba(94, 14, 14, 0.4);
+  overflow: hidden;
+  animation: bot-bob 3.6s ease-in-out infinite;
+}
+.chat-btn:hover { background: var(--lacquer-800); }
+.chat-btn svg { display: block; width: 100%; height: 100%; }
+.chat-bubble {
+  position: relative;
+  max-width: 14rem;
+  background: var(--paper-3);
+  color: var(--ink);
+  border: 2px solid var(--gold-500);
+  border-radius: 14px 14px 4px 14px;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: 0.92rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+  animation: pop-in 0.2s ease-out;
+}
+.chat-bubble[hidden] { display: none; }
+.mouth-open { display: none; transform-box: fill-box; transform-origin: center; }
+.chat-btn.speaking .mouth-smile { display: none; }
+.chat-btn.speaking .mouth-open { display: block; animation: bot-talk 0.28s ease-in-out infinite alternate; }
+.chat-btn.speaking { animation: bot-hop 0.5s ease-out; }
+@keyframes bot-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes bot-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-12px) rotate(-4deg); } 100% { transform: translateY(0); } }
+@keyframes bot-talk { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
+
 @media (max-width: 1100px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lanterns { display: none; }
@@ -603,6 +642,7 @@ textarea { resize: vertical; min-height: 5rem; }
 @media (prefers-reduced-motion: reduce) {
   .lantern, .lantern svg, .card.enter, .card.landed, .badge-overdue, .modal, .toast, .btn, .column { animation: none; transition: none; }
   .insights.intro .hbar, .insights.intro .cbar, .insights.intro .seg-part { animation: none; }
+  .chat-btn, .chat-btn.speaking, .chat-btn.speaking .mouth-open, .chat-bubble { animation: none; }
   .burst { display: none; }
   .card.dragging { transform: none; }
 }
@@ -744,6 +784,26 @@ textarea { resize: vertical; min-height: 5rem; }
 
 <!-- ============================== TOASTS ================================ -->
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<!-- ============================ CHATBOT ================================= -->
+<div class="chatbot" id="chatbot">
+  <p class="chat-bubble" id="chat-bubble" role="status" aria-live="polite" hidden></p>
+  <button type="button" class="chat-btn" id="chat-btn" aria-label="Chat assistant. Click to hear a greeting.">
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <line x1="32" y1="9" x2="32" y2="16" stroke="#f3d27a" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="32" cy="8" r="3.6" fill="#f3d27a"/>
+      <rect x="10" y="16" width="44" height="34" rx="15" fill="#fff4e2"/>
+      <circle cx="23" cy="31" r="3.8" fill="#2b1613"/>
+      <circle cx="41" cy="31" r="3.8" fill="#2b1613"/>
+      <circle cx="24.3" cy="29.7" r="1.2" fill="#fff"/>
+      <circle cx="42.3" cy="29.7" r="1.2" fill="#fff"/>
+      <ellipse cx="17" cy="39" rx="3.6" ry="2.3" fill="#f4a6a0" opacity="0.85"/>
+      <ellipse cx="47" cy="39" rx="3.6" ry="2.3" fill="#f4a6a0" opacity="0.85"/>
+      <path class="mouth-smile" d="M27 39 Q32 44.5 37 39" fill="none" stroke="#c8201f" stroke-width="2.2" stroke-linecap="round"/>
+      <ellipse class="mouth-open" cx="32" cy="41" rx="3.6" ry="3.4" fill="#c8201f"/>
+    </svg>
+  </button>
+</div>
 
 <script>
 "use strict";
@@ -1381,6 +1441,54 @@ function showTip(el, x, y) {
 function hideTip() { document.getElementById("tooltip").hidden = true; }
 
 /* ==========================================================================
+   CHATBOT – click hook: say hello out loud (Web Speech API) and show the same words
+   in a speech bubble, so it still works when sound is off or speech is unsupported.
+   ========================================================================== */
+const CHAT_GREETING = "Hi! How can I help you?";
+let chatTimer = null;
+
+/** Prefer a friendly-sounding English voice if the browser offers one. */
+function pickVoice() {
+  const voices = window.speechSynthesis.getVoices().filter(function (v) { return /^en(-|_)/i.test(v.lang); });
+  const liked = voices.find(function (v) { return /samantha|google us english|zira|aria|jenny|female/i.test(v.name); });
+  return liked || voices[0] || null;
+}
+
+function speakGreeting() {
+  const btn = document.getElementById("chat-btn");
+  const bubble = document.getElementById("chat-bubble");
+  const stopTalking = function () { btn.classList.remove("speaking"); };
+
+  bubble.textContent = CHAT_GREETING; // visible text twin of the voice message
+  bubble.hidden = false;
+  btn.classList.remove("speaking");
+  void btn.offsetWidth; // restart the hop animation on repeated clicks
+  btn.classList.add("speaking");
+  clearTimeout(chatTimer);
+  chatTimer = setTimeout(function () { bubble.hidden = true; stopTalking(); }, 5000);
+
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+    setTimeout(stopTalking, 1500); // no voice available: the bubble carries the message
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(CHAT_GREETING);
+    u.lang = "en-US";
+    u.rate = 1;
+    u.pitch = 1.25; // slightly higher for a cute tone
+    const voice = pickVoice();
+    if (voice) u.voice = voice;
+    u.onend = stopTalking;
+    u.onerror = stopTalking;
+    window.speechSynthesis.speak(u);
+  } catch (err) {
+    console.warn("Speech failed:", err);
+    stopTalking();
+  }
+}
+
+/* ==========================================================================
    DRAG AND DROP – native HTML5 API, delegated on #board
    ========================================================================== */
 function clearDropTargets() {
@@ -1535,6 +1643,10 @@ function init() {
     e.currentTarget.textContent = state.ui.showTables ? "Show as charts" : "Show as tables";
     renderCharts();
   });
+
+  // Chatbot: click to hear the greeting (voices load lazily in some browsers)
+  document.getElementById("chat-btn").addEventListener("click", speakGreeting);
+  if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
 
   // Modal + form
   document.getElementById("open-modal").addEventListener("click", openModal);
