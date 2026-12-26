@@ -46,9 +46,15 @@
   --sp-5: 1.5rem;
   --sp-6: 2rem;
 
-  --radius: 6px;
-  --shadow-1: 0 1px 2px rgba(10, 38, 86, 0.12), 0 1px 3px rgba(10, 38, 86, 0.08);
-  --shadow-2: 0 8px 28px rgba(10, 38, 86, 0.28);
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-1: 0 1px 2px rgba(10, 38, 86, 0.10), 0 2px 6px rgba(10, 38, 86, 0.06);
+  --shadow-hover: 0 4px 14px rgba(10, 38, 86, 0.16);
+  --shadow-2: 0 12px 40px rgba(10, 38, 86, 0.32);
+  --status-backlog: #5d6b82;
+  --status-progress: #1853b8;
+  --status-blocked: #c27400;
+  --status-done: #1b7a44;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -61,8 +67,9 @@ body {
   margin: 0;
   font-family: var(--font);
   color: var(--grey-900);
-  background: var(--blue-50);
-  line-height: 1.4;
+  background: linear-gradient(180deg, var(--blue-100) 0, var(--blue-50) 18rem) fixed, var(--blue-50);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -78,17 +85,25 @@ button { cursor: pointer; }
    HEADER + SUMMARY STRIP
    ========================================================================== */
 .app-header {
-  background: var(--blue-900);
+  background: linear-gradient(120deg, var(--blue-900) 0%, var(--blue-800) 60%, var(--blue-700) 100%);
   color: var(--white);
-  padding: var(--sp-3) var(--sp-5);
+  padding: var(--sp-4) var(--sp-5);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-3) var(--sp-5);
+  box-shadow: 0 2px 10px rgba(10, 38, 86, 0.25);
 }
-.wordmark { display: flex; align-items: baseline; gap: var(--sp-2); }
-.wordmark h1 { font-size: 1.4rem; letter-spacing: 0.06em; font-weight: 800; }
-.wordmark span { font-size: 0.85rem; color: var(--blue-200); }
+.wordmark { display: flex; align-items: center; gap: var(--sp-3); }
+.wordmark::before {
+  content: "";
+  width: 0.55rem;
+  height: 2.1rem;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #7fb0ff, var(--blue-600));
+}
+.wordmark h1 { font-size: 1.5rem; letter-spacing: 0.08em; font-weight: 800; line-height: 1.1; }
+.wordmark span { display: block; font-size: 0.78rem; color: var(--blue-200); letter-spacing: 0.02em; }
 
 .summary {
   display: flex;
@@ -100,17 +115,31 @@ button { cursor: pointer; }
   flex: 1 1 auto;
 }
 .summary li {
-  background: var(--blue-800);
-  border: 1px solid var(--blue-700);
-  border-radius: var(--radius);
-  padding: var(--sp-1) var(--sp-3);
-  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2);
+  font-size: 0.78rem;
   display: flex;
   gap: var(--sp-2);
-  align-items: baseline;
+  align-items: center;
+  color: var(--blue-100);
 }
-.summary strong { font-size: 1.1rem; }
+.summary li::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--blue-200);
+}
+.summary strong { font-size: 1.05rem; color: var(--white); font-variant-numeric: tabular-nums; }
+.summary .sum-backlog::before { background: #aab6c8; }
+.summary .sum-progress::before { background: #7fb0ff; }
+.summary .sum-blocked::before { background: #ffb74d; }
+.summary .sum-done::before { background: #6fd39a; }
 .summary .sum-overdue { background: var(--red-100); color: var(--red-700); border-color: var(--red-600); }
+.summary .sum-overdue::before { background: var(--red-600); }
+.summary .sum-overdue strong { color: var(--red-700); }
 
 .header-actions { display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-1); }
 .demo-note { font-size: 0.72rem; color: var(--blue-200); max-width: 22rem; text-align: right; }
@@ -125,8 +154,10 @@ button { cursor: pointer; }
   font-weight: 600;
   background: var(--blue-600);
   color: var(--white);
+  transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
 }
-.btn:hover { background: var(--blue-700); }
+.btn:hover { background: var(--blue-700); box-shadow: var(--shadow-hover); }
+.btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.65; cursor: not-allowed; }
 .btn-light { background: var(--white); color: var(--blue-900); }
 .btn-light:hover { background: var(--blue-100); }
@@ -142,11 +173,14 @@ button { cursor: pointer; }
   align-items: flex-end;
   gap: var(--sp-3) var(--sp-4);
   padding: var(--sp-3) var(--sp-5);
+  margin: var(--sp-4) var(--sp-5) 0;
   background: var(--white);
-  border-bottom: 1px solid var(--grey-200);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
 }
 .filter-field { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 11rem; }
-.filter-field label { font-size: 0.75rem; font-weight: 600; color: var(--grey-700); }
+.filter-field label { font-size: 0.72rem; font-weight: 700; color: var(--grey-700); text-transform: uppercase; letter-spacing: 0.05em; }
 .filter-status { margin-left: auto; font-size: 0.8rem; color: var(--grey-500); }
 
 input[type="text"], input[type="date"], select, textarea {
@@ -155,7 +189,10 @@ input[type="text"], input[type="date"], select, textarea {
   border-radius: var(--radius);
   padding: var(--sp-2) var(--sp-3);
   background: var(--white);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
+input[type="text"]:hover, input[type="date"]:hover, select:hover, textarea:hover { border-color: var(--blue-200); }
+input[type="text"]:focus, input[type="date"]:focus, select:focus, textarea:focus { border-color: var(--blue-600); }
 textarea { resize: vertical; min-height: 5rem; }
 [aria-invalid="true"] { border-color: var(--red-600); background: var(--red-100); }
 
@@ -170,34 +207,47 @@ textarea { resize: vertical; min-height: 5rem; }
   align-items: start;
 }
 .column {
-  background: var(--blue-100);
-  border: 2px solid transparent;
-  border-top: 4px solid var(--blue-700);
-  border-radius: var(--radius);
+  --accent: var(--blue-700);
+  background: rgba(255, 255, 255, 0.65);
+  border: 2px solid var(--grey-200);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
   padding: var(--sp-3);
   min-height: 12rem;
-  transition: background 0.12s, border-color 0.12s;
+  transition: background 0.15s, border-color 0.15s;
 }
+.column[data-status="Backlog"]     { --accent: var(--status-backlog); }
+.column[data-status="In Progress"] { --accent: var(--status-progress); }
+.column[data-status="Blocked"]     { --accent: var(--status-blocked); }
+.column[data-status="Done"]        { --accent: var(--status-done); }
 .column.drop-target {
-  background: #d3e2fa;
+  background: #dce8fb;
   border-color: var(--blue-600);
   border-style: dashed;
 }
 .column-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-.column-head h2 { font-size: 1rem; color: var(--blue-900); }
+.column-head h2 { font-size: 0.95rem; color: var(--blue-900); text-transform: uppercase; letter-spacing: 0.06em; }
 .count {
-  background: var(--blue-700);
+  background: var(--accent);
   color: var(--white);
   border-radius: 999px;
-  min-width: 1.6rem;
-  padding: 0 var(--sp-2);
+  min-width: 1.7rem;
+  padding: 1px var(--sp-2);
   text-align: center;
   font-size: 0.8rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .column-sub { font-size: 0.75rem; color: var(--grey-700); margin: var(--sp-1) 0 var(--sp-3); }
 .cards { display: flex; flex-direction: column; gap: var(--sp-3); }
-.empty { font-size: 0.8rem; color: var(--grey-500); text-align: center; padding: var(--sp-4) 0; }
+.empty {
+  font-size: 0.8rem;
+  color: var(--grey-500);
+  text-align: center;
+  padding: var(--sp-5) 0;
+  border: 2px dashed var(--grey-300);
+  border-radius: var(--radius);
+}
 
 /* ==========================================================================
    CARDS
@@ -207,13 +257,15 @@ textarea { resize: vertical; min-height: 5rem; }
   border-radius: var(--radius);
   border-left: 6px solid var(--prio-low);
   box-shadow: var(--shadow-1);
-  padding: var(--sp-3);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
   cursor: grab;
+  transition: box-shadow 0.15s, transform 0.15s;
 }
-.card.dragging { opacity: 0.45; }
+.card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+.card.dragging { opacity: 0.45; transform: rotate(1.5deg); }
 .card.prio-critical { border-left-color: var(--prio-critical); }
 .card.prio-high     { border-left-color: var(--prio-high); }
 .card.prio-medium   { border-left-color: var(--prio-medium); }
@@ -221,10 +273,36 @@ textarea { resize: vertical; min-height: 5rem; }
 
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 1.75rem; }
 .task-id { font-size: 0.72rem; font-weight: 700; color: var(--grey-500); letter-spacing: 0.03em; }
-.card-title { font-size: 0.95rem; line-height: 1.3; overflow-wrap: anywhere; }
-.card-project { font-size: 0.78rem; color: var(--blue-700); font-weight: 600; }
-.card-meta { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: 0.78rem; color: var(--grey-700); }
+.card-title { font-size: 0.97rem; line-height: 1.3; font-weight: 650; overflow-wrap: anywhere; }
+.card-project { font-size: 0.76rem; color: var(--blue-700); font-weight: 600; }
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: 0.78rem;
+  color: var(--grey-700);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--grey-100);
+}
 .meta-label { color: var(--grey-500); }
+.assignee { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.avatar {
+  flex: none;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: var(--blue-100);
+  color: var(--blue-800);
+  border: 1px solid var(--blue-200);
+  font-size: 0.62rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.due { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .card-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
 
 .pill, .tag, .badge-overdue {
@@ -276,6 +354,7 @@ textarea { resize: vertical; min-height: 5rem; }
   position: fixed;
   inset: 0;
   background: rgba(10, 38, 86, 0.55);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -286,11 +365,21 @@ textarea { resize: vertical; min-height: 5rem; }
 .modal-backdrop[hidden] { display: none; }
 .modal {
   background: var(--white);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
+  border-top: 4px solid var(--blue-600);
   box-shadow: var(--shadow-2);
   width: 100%;
   max-width: 38rem;
   padding: var(--sp-5);
+  animation: pop-in 0.18s ease-out;
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: none; }
 }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-4); }
 .modal-head h2 { font-size: 1.15rem; color: var(--blue-900); }
@@ -326,6 +415,7 @@ textarea { resize: vertical; min-height: 5rem; }
   background: var(--blue-900);
   color: var(--white);
   border-left: 6px solid var(--blue-200);
+  animation: slide-in 0.2s ease-out;
 }
 .toast-success { background: var(--green-700); border-left-color: #8fdcab; }
 .toast-warning { background: var(--amber-100); color: var(--amber-700); border-left-color: var(--amber-500); }
@@ -339,10 +429,45 @@ textarea { resize: vertical; min-height: 5rem; }
 @media (max-width: 767px) {
   .board { grid-template-columns: 1fr; padding: var(--sp-3); }
   .app-header, .filters { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+  .filters { margin: var(--sp-3) var(--sp-3) 0; }
   .header-actions { align-items: stretch; width: 100%; }
   .demo-note { text-align: left; }
   .filter-status { margin-left: 0; width: 100%; }
   .form-grid { grid-template-columns: 1fr; }
+}
+/* ==========================================================================
+   ANIMATION (all disabled under prefers-reduced-motion below)
+   ========================================================================== */
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes landed {
+  0%   { box-shadow: 0 0 0 0 rgba(24, 83, 184, 0.5); transform: scale(1.04); }
+  100% { box-shadow: 0 0 0 16px rgba(24, 83, 184, 0); transform: none; }
+}
+@keyframes soft-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(198, 40, 40, 0); }
+  50%      { box-shadow: 0 0 0 4px rgba(198, 40, 40, 0.18); }
+}
+@keyframes header-shift {
+  from { background-position: 0% 50%; }
+  to   { background-position: 100% 50%; }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.app-header { background-size: 180% 180%; animation: header-shift 18s ease-in-out infinite alternate; }
+.filters { animation: fade-up 0.5s ease-out backwards; }
+.card.enter { animation: card-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(0.2s + var(--i) * 70ms); }
+.card.landed { animation: landed 0.75s ease-out; }
+.badge-overdue { animation: soft-pulse 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .btn, .column, .modal, .toast, .app-header, .filters, .badge-overdue { transition: none; animation: none; }
+  .card.enter, .card.landed { animation: none; }
+  .card:hover { transform: none; }
 }
 </style>
 </head>
@@ -481,6 +606,8 @@ const state = {
 };
 let nextTaskNumber = 1;
 let draggedId = null;
+const enteringIds = new Set(); // task ids whose card should play the entrance animation on next render
+const landedIds = new Set();   // task ids whose card should play the "landed" pulse on next render
 let submitting = false;
 let modalOpener = null;
 
@@ -508,6 +635,15 @@ function formatDate(iso) {
 }
 
 function isOverdue(task) { return task.status !== "Done" && task.dueDate < todayISO(); }
+
+/** Up to two initials from a name, for the avatar circle. */
+function initials(name) {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  const first = Array.from(parts[0])[0] || "?";
+  const last = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] || "") : "";
+  return (first + last).toUpperCase();
+}
 
 function formatTaskId(n) { return "UOB-ITPM-" + String(n).padStart(4, "0"); }
 
@@ -554,7 +690,8 @@ function applyFilters() {
 /* ==========================================================================
    RENDERING – the only place card / column / summary DOM is written
    ========================================================================== */
-function renderCard(task) {
+/** index = position within its column (used only to stagger the entrance animation). */
+function renderCard(task, index) {
   const id = escapeHtml(task.id);
   const prio = escapeHtml(task.priority);
   const prioKey = escapeHtml(task.priority.toLowerCase());
@@ -576,13 +713,16 @@ function renderCard(task) {
         '<option value="" selected disabled>Move to…</option>' + moveOptions + '</select>'
     : "";
 
-  return '<article class="card prio-' + prioKey + '" draggable="true" data-id="' + id + '" aria-label="' + id + ': ' + escapeHtml(task.title) + '">' +
+  const motion = enteringIds.has(task.id) ? " enter" : (landedIds.has(task.id) ? " landed" : "");
+  const delay = Math.min(index || 0, 8);
+  return '<article class="card prio-' + prioKey + motion + '" style="--i:' + delay + '" draggable="true" data-id="' + id + '" aria-label="' + id + ': ' + escapeHtml(task.title) + '">' +
       '<div class="card-top"><span class="task-id">' + id + '</span>' + deleteArea + '</div>' +
       '<h3 class="card-title" title="' + escapeHtml(task.description) + '">' + escapeHtml(task.title) + '</h3>' +
       '<p class="card-project">' + escapeHtml(task.project) + '</p>' +
       '<p class="card-meta">' +
-        '<span><span class="meta-label">Assignee:</span> ' + escapeHtml(task.assignee) + '</span>' +
-        '<span><span class="meta-label">Due:</span> <time datetime="' + escapeHtml(task.dueDate) + '">' + escapeHtml(formatDate(task.dueDate)) + '</time></span>' +
+        '<span class="assignee"><span class="avatar" aria-hidden="true">' + escapeHtml(initials(task.assignee)) + '</span>' +
+          '<span><span class="meta-label">Assignee:</span> ' + escapeHtml(task.assignee) + '</span></span>' +
+        '<span class="due"><span class="meta-label">Due:</span> <time datetime="' + escapeHtml(task.dueDate) + '">' + escapeHtml(formatDate(task.dueDate)) + '</time></span>' +
       '</p>' +
       '<div class="card-tags">' +
         '<span class="pill pill-' + prioKey + '">' + prio + '</span>' +
@@ -599,9 +739,10 @@ function renderCard(task) {
 function renderSummary() {
   const all = state.tasks;
   const items = ['<li><strong>' + all.length + '</strong> Total</li>'];
+  const statusClass = { "Backlog": "sum-backlog", "In Progress": "sum-progress", "Blocked": "sum-blocked", "Done": "sum-done" };
   STATUSES.forEach(function (s) {
     const n = all.filter(function (t) { return t.status === s; }).length;
-    items.push('<li><strong>' + n + '</strong> ' + escapeHtml(s) + '</li>');
+    items.push('<li class="' + statusClass[s] + '"><strong>' + n + '</strong> ' + escapeHtml(s) + '</li>');
   });
   const overdue = all.filter(isOverdue).length;
   items.push('<li class="sum-overdue"><strong>' + overdue + '</strong> Overdue</li>');
@@ -627,6 +768,8 @@ function renderBoard() {
       : "Showing " + visible.length + " of " + state.tasks.length + " tasks";
 
   renderSummary();
+  enteringIds.clear(); // one-shot: animate only on first load / newly added cards
+  landedIds.clear();   // one-shot: pulse only the card that was just moved
   restoreFocus();
 }
 
@@ -656,6 +799,7 @@ function addTask(data) {
     dueDate: data.dueDate, status: data.status
   };
   state.tasks.push(task);
+  enteringIds.add(task.id);
   renderBoard(); // optimistic: card appears immediately
   return task;
 }
@@ -664,6 +808,7 @@ function moveTask(id, status) {
   const task = findTask(id);
   if (!task || STATUSES.indexOf(status) === -1) return;
   task.status = status;
+  landedIds.add(id);
   state.ui.movingId = null;
   state.ui.focus = { id: id, action: "move" };
   renderBoard();
@@ -968,6 +1113,7 @@ function init() {
   fillSelect(document.getElementById("f-status"), STATUSES, { defaultValue: "Backlog" });
 
   seedTasks();
+  state.tasks.forEach(function (t) { enteringIds.add(t.id); }); // staggered entrance on first load
 
   // Filters
   document.getElementById("flt-project").addEventListener("change", function (e) { state.filters.project = e.target.value; renderBoard(); });
